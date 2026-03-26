@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">Contact_app_recycler_view</string>
+    
+    <!-- Filter Options -->
+    <string-array name="filter_options">
+        <item>Filter: All</item>
+        <item>Filter: By Name</item>
+        <item>Filter: By Phone</item>
+    </string-array>
+    
+    <!-- Sort Options -->
+    <string-array name="sort_options">
+        <item>Sort: A-Z</item>
+        <item>Sort: Z-A</item>
+        <item>Sort: Phone ↑</item>
+        <item>Sort: Phone ↓</item>
+    </string-array>
 </resources>

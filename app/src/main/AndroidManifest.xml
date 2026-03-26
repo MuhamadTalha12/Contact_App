@@ -12,6 +12,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Contact_app_recycler_view">
         <activity
+            android:name=".AllContactsActivity"
+            android:exported="false" />
+        <activity
             android:name=".dialog_edit_item"
             android:exported="false" />
         <activity

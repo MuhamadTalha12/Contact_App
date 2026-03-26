@@ -1,7 +1,9 @@
 package com.example.contact_app_recycler_view
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.view.LayoutInflater
@@ -23,10 +25,29 @@ class MainActivity : AppCompatActivity(), ContactAdapter.OnContactActionListener
     private lateinit var etPhone: EditText
     private lateinit var btnSave: Button
     private lateinit var btnLoadContacts: Button
+    private lateinit var btnViewAllContacts: Button
     private lateinit var recyclerViewContacts: RecyclerView
 
     private lateinit var contactAdapter: ContactAdapter
     private val contactList = mutableListOf<Contact>()
+    
+    private var lastClickedPosition: Int = -1
+
+    // For image picking
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let {
+            if (lastClickedPosition != -1) {
+                try {
+                    contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (e: SecurityException) {
+                    // Some providers do not support persistable permissions for GetContent URIs.
+                }
+                contactList[lastClickedPosition].profilePictureUri = it.toString()
+                contactAdapter.notifyItemChanged(lastClickedPosition)
+                lastClickedPosition = -1
+            }
+        }
+    }
 
     // for contact loading permission request
     private val requestContactsPermission =
@@ -35,6 +56,19 @@ class MainActivity : AppCompatActivity(), ContactAdapter.OnContactActionListener
                 loadContactsFromPhone()
             } else {
                 Toast.makeText(this, "Contacts permission denied", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    // for navigating to AllContactsActivity
+    private val allContactsActivityLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val updatedContacts = result.data?.getParcelableArrayListExtra<Contact>("updatedContacts")
+                if (updatedContacts != null) {
+                    contactList.clear()
+                    contactList.addAll(updatedContacts)
+                    contactAdapter.notifyDataSetChanged()
+                }
             }
         }
 
@@ -48,6 +82,7 @@ class MainActivity : AppCompatActivity(), ContactAdapter.OnContactActionListener
         etPhone = findViewById(R.id.etPhone)
         btnSave = findViewById(R.id.btnSave)
         btnLoadContacts = findViewById(R.id.btnLoadContacts)
+        btnViewAllContacts = findViewById(R.id.btnViewAllContacts)
         recyclerViewContacts = findViewById(R.id.recyclerViewContacts)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -69,6 +104,16 @@ class MainActivity : AppCompatActivity(), ContactAdapter.OnContactActionListener
         btnLoadContacts.setOnClickListener {
             checkPermissionAndLoadContacts()
         }
+
+        btnViewAllContacts.setOnClickListener {
+            navigateToAllContacts()
+        }
+    }
+
+    private fun navigateToAllContacts() {
+        val intent = Intent(this, AllContactsActivity::class.java)
+        intent.putParcelableArrayListExtra("contacts", ArrayList(contactList))
+        allContactsActivityLauncher.launch(intent)
     }
 
     private fun saveContact() {
@@ -121,6 +166,11 @@ class MainActivity : AppCompatActivity(), ContactAdapter.OnContactActionListener
 
     override fun onDeleteClick(position: Int) {
         showDeleteDialog(position)
+    }
+
+    override fun onProfilePicClick(position: Int) {
+        lastClickedPosition = position
+        pickImageLauncher.launch("image/*")
     }
 
     private fun showDeleteDialog(position: Int) {
