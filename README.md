@@ -1,2 +1,0 @@
-# MAD
-Mobile Application Development
